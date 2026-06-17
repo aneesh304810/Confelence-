@@ -1,0 +1,104 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Developer Onboarding</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+ line-height:1.55;color:#172b4d;max-width:900px;margin:0 auto;padding:24px 28px;}
+h1{font-size:28px;border-bottom:3px solid #0052cc;padding-bottom:8px;color:#0747a6;}
+h2{font-size:21px;margin-top:28px;color:#0747a6;border-bottom:1px solid #dfe1e6;padding-bottom:4px;}
+h3{font-size:16px;margin-top:20px;color:#172b4d;}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px;}
+th,td{border:1px solid #dfe1e6;padding:8px 10px;text-align:left;vertical-align:top;}
+th{background:#f4f5f7;font-weight:600;}
+tr:nth-child(even) td{background:#fafbfc;}
+code,pre{font-family:SFMono-Regular,Consolas,monospace;background:#f4f5f7;border-radius:4px;}
+code{padding:2px 5px;font-size:13px;}
+pre{padding:14px;overflow:auto;border:1px solid #dfe1e6;font-size:13px;}
+a{color:#0052cc;text-decoration:none;} a:hover{text-decoration:underline;}
+.breadcrumb{font-size:13px;color:#6b778c;margin-bottom:18px;}
+.nav{background:#f4f5f7;border:1px solid #dfe1e6;border-radius:6px;padding:14px 18px;margin:18px 0;}
+.nav ul{margin:6px 0;padding-left:20px;} .nav li{margin:3px 0;}
+.callout{background:#deebff;border-left:4px solid #0052cc;padding:12px 16px;margin:16px 0;border-radius:0 4px 4px 0;}
+.tag{display:inline-block;background:#0052cc;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px;}
+</style></head><body><div class="breadcrumb">CP Technology Practice › Data Engineering</div>
+
+<h1>Developer Onboarding — Airflow + dbt Workbench</h1>
+<p>Child of <a href="00-index.html">Data Engineering</a>. Five-minute guide to getting your workbench
+running. Architecture behind it: <a href="workbench-architecture.html">Workbench Architecture</a>.</p>
+
+<h2>1. Launching the workbench</h2>
+<table><thead><tr><th>Step</th><th>Action</th></tr></thead><tbody><tr><td>1</td><td>Navigate to the ODH Dashboard: <code>https://odh-dashboard-opendatahub.apps.ocpq.testbbh.com</code></td></tr><tr><td>2</td><td>Log in using your BBH credentials (Red Hat OpenShift login).</td></tr><tr><td>3</td><td>Click Applications → Enabled → Open Application.</td></tr><tr><td>4</td><td>Select <strong>CapitalPartner-Airflow-DBT-VScode</strong> as the workbench image.</td></tr><tr><td>5</td><td>Click Start Workbench (x-small: 1 Core / max 2; Memory 3 GB / max 5 GB).</td></tr><tr><td>6</td><td>Click Open in New Tab to launch VS Code in the browser.</td></tr></tbody></table>
+<div class="warn"><strong>Important:</strong> Airflow runs on port 8081. You must port-forward your pod to access the UI.</div>
+
+<h2>2. Port-forward setup</h2>
+<table><thead><tr><th>Step</th><th>Action</th></tr></thead><tbody><tr><td>1</td><td>Log in to the OpenShift Console.</td></tr><tr><td>2</td><td>Download the OC CLI from Command Line Tools (? menu → Command Line Tools).</td></tr><tr><td>3</td><td>(Windows) Add <code>oc</code> to your system PATH.</td></tr><tr><td>4</td><td>Select the <code>opendatahub</code> project.</td></tr><tr><td>5</td><td>Click “Copy Login Command” from the user menu (top-right).</td></tr><tr><td>6</td><td>Copy the <code>oc login</code> command with the API token.</td></tr><tr><td>7</td><td>Run the copied command in your terminal.</td></tr><tr><td>8</td><td>Run the port-forward command (below).</td></tr></tbody></table>
+<pre>oc login --token=&lt;your-token&gt; --server=https://api.ocpq.testbbh.com:6443
+
+oc port-forward pod/jupyter-nb-&lt;lanid&gt;-0 8081:8081 -n opendatahub</pre>
+<p>Replace <code>&lt;lanid&gt;</code> with your LAN ID.</p>
+
+<h2>3. Access the Airflow UI</h2>
+<table><thead><tr><th>Detail</th><th>Value</th></tr></thead><tbody><tr><td>URL</td><td><code>http://localhost:8081</code></td></tr><tr><td>Username</td><td>admin</td></tr><tr><td>Password</td><td>Stored in <code>/opt/app-root/src/airflow/simple_auth_manager_passwords.json.generated</code></td></tr></tbody></table>
+
+<h2>5.1 Request an Oracle dev schema</h2>
+<p>Open a ticket with the DBA team (or self-service portal). You'll get back five values:
+<code>ORACLE_HOST</code>, <code>ORACLE_PORT</code> (typically 1521), <code>ORACLE_SERVICE</code>
+(e.g. DEVPDB), <code>ORACLE_USER</code>, <code>ORACLE_PASSWORD</code>.</p>
+
+<h2>5.2 Create your credentials secret</h2>
+<pre>oc create secret generic oracle-dev \
+  --from-literal=ORACLE_HOST=oracledev.bbh.com \
+  --from-literal=ORACLE_PORT=1521 \
+  --from-literal=ORACLE_SERVICE=DEVPDB \
+  --from-literal=ORACLE_USER="$ORACLE_USER" \
+  --from-literal=ORACLE_PASSWORD="$ORACLE_PASSWORD" \
+  --from-literal=ORACLE_SCHEMA="$ORACLE_USER"
+
+# verify
+oc get secret oracle-dev -o jsonpath='{.data.ORACLE_USER}' | base64 -d</pre>
+
+<h2>5.3 Create the workbench in ODH</h2>
+<p>Open the ODH Dashboard → Data Science Projects → pick your project → Create workbench. Fill in:</p>
+<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody><tr><td>Name</td><td>&lt;your-name&gt;-codeserver (e.g. aneesh-codeserver)</td></tr><tr><td>Image selection</td><td>Code Server + Airflow + dbt (version 2026.1)</td></tr><tr><td>Container size</td><td>Small (1 CPU / 4Gi) or Medium (2 CPU / 8Gi)</td></tr><tr><td>Storage</td><td>20Gi persistent volume</td></tr></tbody></table>
+<p>Under Environment variables → Add variable → Secret → select <code>oracle-dev</code> →
+"Key / value from a Secret" → tick all five <code>ORACLE_*</code> keys → Create workbench.</p>
+<div class="callout">First launch takes 60–90 seconds because the entrypoint seeds the PVC and initializes the Airflow metadata DB.</div>
+
+<h2>5.4 Access the two UIs</h2>
+<table><thead><tr><th>UI</th><th>How to access</th><th>Details</th></tr></thead><tbody><tr><td>Code Server (primary)</td><td>Click “Open” in the ODH Dashboard</td><td>VS Code in browser at /opt/app-root/src</td></tr><tr><td>Airflow UI</td><td>Append <code>/proxy/8080/</code> to your workbench URL</td><td>e.g. <code>…/notebook/rhods-notebooks/aneesh-codeserver/proxy/8080/</code></td></tr></tbody></table>
+<p>Airflow credentials: username = <code>AIRFLOW_ADMIN_USER</code> (defaults to <code>dev</code>);
+password auto-generated — retrieve with <code>cat ~/airflow/.admin_password</code>.</p>
+
+<h2>5.5 Verify end-to-end</h2>
+<pre># Airflow
+airflow dags list
+airflow dags trigger hello_airflow
+
+# Oracle connectivity
+bash /opt/scripts/test-oracle.sh
+
+# dbt
+cd ~/dbt_project
+dbt deps
+dbt debug
+dbt run --select my_first_model</pre>
+<p>If all four succeed, you're ready to build real DAGs.</p>
+
+<h2>5.6 Day-to-day workflow</h2>
+<table><thead><tr><th>Task</th><th>Location / command</th><th>Notes</th></tr></thead><tbody><tr><td>Write DAGs</td><td><code>~/dags/</code></td><td>Airflow picks them up automatically (~30s scan). Watch <code>~/logs/airflow-standalone.log</code> if a DAG doesn't appear.</td></tr><tr><td>Edit dbt models</td><td><code>~/dbt_project/</code></td><td>Run <code>dbt run</code>, or trigger the <code>dbt_example_cosmos</code> DAG to execute via Airflow.</td></tr><tr><td>Use Git</td><td>Clone repos into <code>~/</code></td><td>Commit directly from the Code Server terminal.</td></tr></tbody></table>
+<pre>git config --global user.name "Your Name"
+git config --global user.email "your@bbh.com"</pre>
+
+<h2>5.7 When things break</h2>
+<p>Start with <code>troubleshooting.md</code>. The two most common issues:</p>
+<table><thead><tr><th>Problem</th><th>Fix</th></tr></thead><tbody><tr><td>Airflow UI redirects to the wrong path</td><td>Confirm <code>NB_PREFIX</code> is set on the pod: <code>oc describe pod &lt;workbench-pod&gt; | grep NB_PREFIX</code></td></tr><tr><td>“SQLite database is locked”</td><td>Run <code>/opt/scripts/reset-airflow.sh</code> to wipe metadata and re-bootstrap. Your DAG files are untouched.</td></tr></tbody></table>
+
+<h2>5.8 What's next</h2>
+<div class="warn">This workbench is <strong>development only</strong>.</div>
+<p>When your DAGs are stable and you want them on a real schedule against production data, promote
+them to the shared pre-prod Airflow (separate process — talk to the Data Platform team). The
+promotion workflow validates DAGs against production patterns before they run on the 10-node
+production cluster.</p>
+
+<h2>Onboarding checklist</h2>
+<table><thead><tr><th>#</th><th>Task</th><th>Status</th></tr></thead><tbody><tr><td>1</td><td>Request Oracle dev schema from DBA team</td><td>☐</td></tr><tr><td>2</td><td>Create <code>oracle-dev</code> secret in your namespace</td><td>☐</td></tr><tr><td>3</td><td>Create workbench in ODH Dashboard</td><td>☐</td></tr><tr><td>4</td><td>Access Code Server &amp; Airflow UIs</td><td>☐</td></tr><tr><td>5</td><td>Run verification commands (Airflow, Oracle, dbt)</td><td>☐</td></tr><tr><td>6</td><td>Configure Git in Code Server terminal</td><td>☐</td></tr><tr><td>7</td><td>Start writing DAGs</td><td>☐</td></tr></tbody></table>
+<p><a href="00-index.html">◂ Data Engineering</a> · <a href="../index.html">CP Technology Practice home</a></p>
+</body></html>

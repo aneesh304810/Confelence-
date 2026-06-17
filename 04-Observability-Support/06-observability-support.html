@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>6. Observability &amp; Support</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+ line-height:1.55;color:#172b4d;max-width:900px;margin:0 auto;padding:24px 28px;}
+h1{font-size:28px;border-bottom:3px solid #0052cc;padding-bottom:8px;color:#0747a6;}
+h2{font-size:21px;margin-top:28px;color:#0747a6;border-bottom:1px solid #dfe1e6;padding-bottom:4px;}
+h3{font-size:16px;margin-top:20px;color:#172b4d;}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px;}
+th,td{border:1px solid #dfe1e6;padding:8px 10px;text-align:left;vertical-align:top;}
+th{background:#f4f5f7;font-weight:600;}
+tr:nth-child(even) td{background:#fafbfc;}
+code,pre{font-family:SFMono-Regular,Consolas,monospace;background:#f4f5f7;border-radius:4px;}
+code{padding:2px 5px;font-size:13px;}
+pre{padding:14px;overflow:auto;border:1px solid #dfe1e6;font-size:13px;}
+a{color:#0052cc;text-decoration:none;} a:hover{text-decoration:underline;}
+.breadcrumb{font-size:13px;color:#6b778c;margin-bottom:18px;}
+.nav{background:#f4f5f7;border:1px solid #dfe1e6;border-radius:6px;padding:14px 18px;margin:18px 0;}
+.nav ul{margin:6px 0;padding-left:20px;} .nav li{margin:3px 0;}
+.callout{background:#deebff;border-left:4px solid #0052cc;padding:12px 16px;margin:16px 0;border-radius:0 4px 4px 0;}
+.tag{display:inline-block;background:#0052cc;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px;}
+</style></head><body>
+<div class="breadcrumb">CP Technology Practice</div>
+
+<h1>6. Observability &amp; Support</h1>
+<p>Observability for the CP data platform has three surfaces working together:
+<strong>Splunk</strong> (centralized logs, metrics, alerting, history), the
+<strong>Airflow UI</strong> (orchestration state and operational control), and the
+<strong>dbt artifacts/UI</strong> (transformation and data-quality results). Support
+runs on a <a href="06b-support-model.html">GPM front-line + Engineering escalation model</a>.</p>
+
+<h2>Splunk integration — log &amp; metric pipeline</h2>
+<div style="overflow-x:auto;margin:18px 0;border:1px solid #dfe1e6;border-radius:8px;background:#fff;padding:8px"><svg viewBox="0 0 800 250" width="100%" style="min-width:720px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Observability Surfaces"><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#0052cc"/></marker></defs><text x="400.0" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#0747a6" font-family="sans-serif">Observability Surfaces</text><rect x="40" y="60" width="200" height="70" rx="8" fill="#deebff" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="13" font-weight="600" fill="#172b4d" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="140.0" y="93.0">Airflow UI</tspan></text><text x="140.0" y="121" text-anchor="middle" font-size="10" fill="#6b778c">orchestration + manual action</text><rect x="300" y="60" width="200" height="70" rx="8" fill="#deebff" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="13" font-weight="600" fill="#172b4d" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="400.0" y="93.0">dbt docs / artifacts</tspan></text><text x="400.0" y="121" text-anchor="middle" font-size="10" fill="#6b778c">data-quality + lineage</text><rect x="560" y="60" width="200" height="70" rx="8" fill="#e6fcff" stroke="#008da6" stroke-width="1.5"/><text text-anchor="middle" font-size="13" font-weight="600" fill="#008da6" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="660.0" y="93.0">Splunk</tspan></text><text x="660.0" y="121" text-anchor="middle" font-size="10" fill="#6b778c">logs·alerts·history</text><line x1="240" y1="80" x2="560" y2="72" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" stroke-dasharray="5,4"/><text x="400.0" y="70.0" text-anchor="middle" font-size="10.5" fill="#6b778c" font-family="sans-serif">task logs/status</text><line x1="500" y1="82" x2="560" y2="90" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" stroke-dasharray="5,4"/><text x="530.0" y="80.0" text-anchor="middle" font-size="10.5" fill="#6b778c" font-family="sans-serif">test results</text><rect x="300" y="180" width="200" height="50" rx="8" fill="#f4f5f7" stroke="#0747a6" stroke-width="1.5"/><text text-anchor="middle" font-size="12" font-weight="600" fill="#0747a6" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="400.0" y="201.0">Classified alerts →</tspan><tspan x="400.0" y="217.0">GPM front-line</tspan></text><line x1="660" y1="130" x2="500" y2="180" stroke="#008da6" stroke-width="2" marker-end="url(#ah)" /></svg></div>
+
+<p>Splunk is the system of record for pipeline observability. All components forward
+structured logs and run metrics into Splunk so that triage does not require cluster access.</p>
+<h3>What flows into Splunk</h3>
+<table><thead><tr><th>Source</th><th>What is forwarded</th><th>Used for</th></tr></thead><tbody><tr><td>Airflow scheduler/workers</td><td>Task logs, DAG run status, durations, retries, SLA misses</td><td>Run health, SLA tracking, failure alerts</td></tr><tr><td>dbt runs</td><td>run_results.json + manifest.json outcomes, model timings, test pass/fail</td><td>Transformation health, DQ alerting</td></tr><tr><td>Custom sensors (SEIFolderSensor)</td><td>Feed-arrival events, wait/timeout</td><td>Late/missing-feed detection</td></tr><tr><td>OpenShift pods</td><td>Container stdout/stderr, resource metrics</td><td>Infra-level diagnosis</td></tr><tr><td>CI/CD (Jenkins)</td><td>Build, scan, deploy events</td><td>Change correlation during incidents</td></tr></tbody></table>
+<h3>How logs reach Splunk</h3>
+<ul>
+<li>Components emit <strong>structured JSON logs</strong> (run id, DAG id, task id, feed,
+environment, severity) so events are queryable, not just readable.</li>
+<li>Forwarding via the platform's Splunk forwarder / HTTP Event Collector (HEC) from the
+OpenShift logging layer — no public egress; stays inside the network boundary.</li>
+<li>Indexed by environment (dev / QC / prod) and by feed-group so dashboards and alerts scope cleanly.</li>
+</ul>
+<h3>Splunk dashboards &amp; alerts</h3>
+<ul>
+<li><strong>Per-feed-group dashboards</strong> — run status, duration vs. SLA band, DQ test
+outcomes, trend lines, retry counts.</li>
+<li><strong>Saved searches → alerts</strong> drive notifications (see Alerts below), classified
+so self-healing events don't page anyone.</li>
+<li><strong>History &amp; audit</strong> — retained run history supports trend analysis,
+post-incident review, and ARB reporting.</li>
+</ul>
+
+<h2>Airflow UI as a monitoring &amp; control surface</h2>
+<p>Splunk answers "what happened across the platform"; the Airflow UI is where on-call
+<em>sees and acts on</em> orchestration state in real time.</p>
+<ul>
+<li><strong>Grid / Graph views</strong> — live DAG run and task state; spot the exact failed task in a pipeline.</li>
+<li><strong>Task logs</strong> — drill into a single task's log inline.</li>
+<li><strong>SLA misses</strong> — surfaced for feeds that breach their expected completion window.</li>
+<li><strong>Operational control</strong> — clear/retry a task, re-run from a point, pause/unpause a DAG
+(actions governed by the support model and RBAC).</li>
+</ul>
+<div class="callout">Division of labor: <strong>Airflow UI = orchestration truth and manual
+action</strong>; <strong>Splunk = cross-pipeline alerting, history, and correlation</strong>.
+On-call confirms in Airflow, triages and trends in Splunk.</div>
+
+<h2>dbt UI / artifacts as a data-quality surface</h2>
+<ul>
+<li><strong>dbt test results</strong> (not_null/unique/relationships/custom DQ) are the data-quality
+signal — pass/fail per model, forwarded to Splunk and reviewable in dbt docs.</li>
+<li><strong>dbt docs / lineage</strong> — model lineage and column-level documentation help
+trace a DQ failure back to the offending source.</li>
+<li><strong>run_results timings</strong> — identify slow or regressed models feeding SLA misses.</li>
+</ul>
+
+<h2>Alerts &amp; reporting</h2>
+<ul>
+<li>Alerts are <strong>classified</strong> — transient (self-heal, no page), auto-correctable
+(known-fix path fires; page only if the fix fails), fatal (page immediately).</li>
+<li>Routing: fatal/auto-correct-failed → GPM front-line; DQ/NYDFS-relevant failures flagged for Hema.</li>
+<li>A periodic <strong>pipeline-health report</strong> (SLA adherence, failure counts, DQ trend)
+goes to the team and is summarized for the ARB.</li>
+</ul>
+
+<h2>Support framework (the 2-FTE reality)</h2>
+<p>With limited engineering support capacity, <strong>automation over headcount</strong> is the
+strategy: auto-correctable error handling, self-healing retries, and high-signal/low-noise alerting
+make the platform supportable. The operating model that wraps this — front-line monitoring,
+escalation, and on-call — is on the <a href="06b-support-model.html">Support Model</a> page.</p>
+
+<h2>Runbooks</h2>
+<p>Operational runbooks (symptom → diagnosis → fix → escalation): <a href="06a-runbooks.html">6a. Runbooks</a>.</p>
+<p>Back to <a href="../index.html">space home</a>.</p>
+
+</body></html>

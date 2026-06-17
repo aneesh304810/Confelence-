@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>2. Data Pipeline Standards</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+ line-height:1.55;color:#172b4d;max-width:900px;margin:0 auto;padding:24px 28px;}
+h1{font-size:28px;border-bottom:3px solid #0052cc;padding-bottom:8px;color:#0747a6;}
+h2{font-size:21px;margin-top:28px;color:#0747a6;border-bottom:1px solid #dfe1e6;padding-bottom:4px;}
+h3{font-size:16px;margin-top:20px;color:#172b4d;}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px;}
+th,td{border:1px solid #dfe1e6;padding:8px 10px;text-align:left;vertical-align:top;}
+th{background:#f4f5f7;font-weight:600;}
+tr:nth-child(even) td{background:#fafbfc;}
+code,pre{font-family:SFMono-Regular,Consolas,monospace;background:#f4f5f7;border-radius:4px;}
+code{padding:2px 5px;font-size:13px;}
+pre{padding:14px;overflow:auto;border:1px solid #dfe1e6;font-size:13px;}
+a{color:#0052cc;text-decoration:none;} a:hover{text-decoration:underline;}
+.breadcrumb{font-size:13px;color:#6b778c;margin-bottom:18px;}
+.nav{background:#f4f5f7;border:1px solid #dfe1e6;border-radius:6px;padding:14px 18px;margin:18px 0;}
+.nav ul{margin:6px 0;padding-left:20px;} .nav li{margin:3px 0;}
+.callout{background:#deebff;border-left:4px solid #0052cc;padding:12px 16px;margin:16px 0;border-radius:0 4px 4px 0;}
+.tag{display:inline-block;background:#0052cc;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px;}
+</style></head><body>
+<div class="breadcrumb">CP Technology Practice</div>
+
+<h1>2. Data Pipeline Standards</h1>
+<h2>Medallion conventions</h2>
+<div style="overflow-x:auto;margin:18px 0;border:1px solid #dfe1e6;border-radius:8px;background:#fff;padding:8px"><svg viewBox="0 0 760 240" width="100%" style="min-width:720px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Medallion Architecture (dbt)"><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#0052cc"/></marker></defs><text x="380.0" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#0747a6" font-family="sans-serif">Medallion Architecture (dbt)</text><rect x="30" y="60" width="200" height="80" rx="8" fill="#fbe8d3" stroke="#b35900" stroke-width="1.5"/><text text-anchor="middle" font-size="13" font-weight="600" fill="#8a4500" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="130.0" y="98.0">BRONZE</tspan></text><text x="130.0" y="131" text-anchor="middle" font-size="10" fill="#6b778c">raw, 1:1 source, immutable</text><rect x="280" y="60" width="200" height="80" rx="8" fill="#e9ecef" stroke="#6b778c" stroke-width="1.5"/><text text-anchor="middle" font-size="13" font-weight="600" fill="#42526e" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="380.0" y="98.0">SILVER</tspan></text><text x="380.0" y="131" text-anchor="middle" font-size="10" fill="#6b778c">conformed, dedup, SCD2</text><rect x="530" y="60" width="200" height="80" rx="8" fill="#fff4cc" stroke="#b38600" stroke-width="1.5"/><text text-anchor="middle" font-size="13" font-weight="600" fill="#7a5c00" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="630.0" y="98.0">GOLD</tspan></text><text x="630.0" y="131" text-anchor="middle" font-size="10" fill="#6b778c">business marts → publish</text><line x1="230" y1="100" x2="280" y2="100" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><text x="255.0" y="94.0" text-anchor="middle" font-size="10.5" fill="#6b778c" font-family="sans-serif">clean</text><line x1="480" y1="100" x2="530" y2="100" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><text x="505.0" y="94.0" text-anchor="middle" font-size="10.5" fill="#6b778c" font-family="sans-serif">model</text><rect x="280" y="180" width="200" height="42" rx="8" fill="#deebff" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="12" font-weight="400" fill="#172b4d" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="380.0" y="205.0">dbt tests at every layer</tspan></text><line x1="380" y1="140" x2="380" y2="180" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" stroke-dasharray="5,4"/></svg></div>
+
+<ul>
+<li><strong>Bronze:</strong> raw landed data, minimally typed, 1:1 with source, immutable history. No business logic.</li>
+<li><strong>Silver:</strong> conformed, deduplicated, SCD Type 2 where history matters, canonical entity model applied.</li>
+<li><strong>Gold:</strong> business-ready marts feeding PBDW and IMDW publication.</li>
+</ul>
+<h2>Oracle-compatible SQL standards</h2>
+<p>All transformation SQL must run on Oracle via dbt-oracle. Avoid dialect-specific constructs
+that don't translate; prefer ANSI-standard joins and window functions Oracle supports;
+validate <code>MERGE</code>/analytic usage against the Oracle target.</p>
+<h2>dbt standards</h2>
+<ul>
+<li><strong>Naming:</strong> <code>bronze__</code>, <code>silver__</code>, <code>gold__</code> prefixes; source-aligned bronze names.</li>
+<li><strong>Materialization:</strong> views for bronze passthrough, incremental for high-volume silver, tables for gold marts.</li>
+<li><strong>Testing:</strong> <code>not_null</code>/<code>unique</code> on keys; cross-layer relationship tests; custom DQ tests for NYDFS-relevant fields.</li>
+<li><strong>SCD Type 2:</strong> snapshot strategy documented per entity.</li>
+</ul>
+<h2>DAG design patterns</h2>
+<ul>
+<li>Collapse point-to-point jobs into feed-grouped pipelines (target: &lt;100 from ~2,500).</li>
+<li>Use the custom <code>SEIFolderSensor</code> for arrival detection.</li>
+<li><strong>Auto-correctable error handling:</strong> classify failures as transient (retry with backoff),
+correctable (apply known fix + re-run), or fatal (alert + halt). Maintain a correction catalog per pipeline.</li>
+</ul>
+<h2>Developer enforcement extensions</h2>
+<ul>
+<li><strong>dbt Sentinel</strong> and <strong>Data Pipeline Guardrails</strong> (VS Code) enforce standards locally before commit.</li>
+<li>Pre-commit hooks: SQL lint, dbt parse, naming checks.</li>
+<li>Local vs. CI enforcement is mapped on the <a href="../03-Platform-DevOps/04-devops-platform.html">DevOps &amp;amp; Platform</a> page.</li>
+</ul>
+<p>Back to <a href="../index.html">space home</a>.</p>
+
+</body></html>

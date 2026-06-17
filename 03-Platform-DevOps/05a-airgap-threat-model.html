@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>5a. Air-Gap Threat Model</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+ line-height:1.55;color:#172b4d;max-width:900px;margin:0 auto;padding:24px 28px;}
+h1{font-size:28px;border-bottom:3px solid #0052cc;padding-bottom:8px;color:#0747a6;}
+h2{font-size:21px;margin-top:28px;color:#0747a6;border-bottom:1px solid #dfe1e6;padding-bottom:4px;}
+h3{font-size:16px;margin-top:20px;color:#172b4d;}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px;}
+th,td{border:1px solid #dfe1e6;padding:8px 10px;text-align:left;vertical-align:top;}
+th{background:#f4f5f7;font-weight:600;}
+tr:nth-child(even) td{background:#fafbfc;}
+code,pre{font-family:SFMono-Regular,Consolas,monospace;background:#f4f5f7;border-radius:4px;}
+code{padding:2px 5px;font-size:13px;}
+pre{padding:14px;overflow:auto;border:1px solid #dfe1e6;font-size:13px;}
+a{color:#0052cc;text-decoration:none;} a:hover{text-decoration:underline;}
+.breadcrumb{font-size:13px;color:#6b778c;margin-bottom:18px;}
+.nav{background:#f4f5f7;border:1px solid #dfe1e6;border-radius:6px;padding:14px 18px;margin:18px 0;}
+.nav ul{margin:6px 0;padding-left:20px;} .nav li{margin:3px 0;}
+.callout{background:#deebff;border-left:4px solid #0052cc;padding:12px 16px;margin:16px 0;border-radius:0 4px 4px 0;}
+.warn{background:#fffae6;border-left:4px solid #ff8b00;padding:12px 16px;margin:16px 0;border-radius:0 4px 4px 0;}
+</style></head><body>
+<div class="breadcrumb">CP Technology Practice › Image &amp; Vulnerability Management</div>
+
+<h1>5a. Air-Gap Threat Model — What It Does and Doesn't Cover</h1>
+<p>Child of <a href="05-image-vulnerability-management.html">Platform Image &amp;amp; Vulnerability Management</a>.
+Audience: Cyber / Security, ARB. Purpose: a precise, defensible account of which CVE
+classes our isolation neutralizes and which remain in scope — so CVE dispositions are
+trusted, not waved away.</p>
+
+<div class="callout"><strong>What "air-gapped" means here.</strong> The runtime (OpenShift
+pods running Airflow/dbt) and the build pipeline have <strong>no egress to the public internet
+or public package registries</strong>. All packages, base images, and dependencies come only
+from the internal Nexus mirror. Nothing pulls from PyPI, Docker Hub, or an upstream URL at
+build or run time.</div>
+
+<div class="warn"><strong>Be precise:</strong> this is not a literal physical air gap — the
+cluster is on the corporate network. It is a <strong>controlled-egress / network-isolated</strong>
+environment. Some protections come from network isolation and least-privilege, not from a true
+gap. We name the specific boundary each control relies on.</div>
+
+<h2>What is NOT exploitable in our deployment (disposition: no real impact, with control)</h2>
+<ul>
+<li><strong>CVEs requiring outbound calls</strong> — exploit needs the component to phone home,
+pull a second-stage payload, or exfiltrate externally. No runtime egress breaks the chain. Largest category.</li>
+<li><strong>Dependency-confusion / typosquatting / malicious-pull</strong> — Nexus-only resolution
+against a committed lockfile; a malicious public package can't substitute for an internal one.</li>
+<li><strong>"Network-exploitable" CVEs on unexposed services</strong> — if the affected port/service
+isn't reachable across network policy / VPC boundaries, the remote vector doesn't exist for us.
+(Network isolation, not the air gap itself.)</li>
+<li><strong>CVEs in build-only tooling</strong> — multi-stage builds drop compilers/build utilities
+from the runtime layer; those CVEs never ship.</li>
+<li><strong>CVEs in unused features/providers</strong> — if the vulnerable Airflow provider, dbt
+adapter feature, or OS package isn't installed/invoked, the code path is absent.</li>
+</ul>
+
+<h2>What air-gapping does NOT protect against (still in scope — triage on exploitability)</h2>
+<ul>
+<li><strong>Local privilege escalation</strong> — code already in the container escalating
+privileges needs no internet. Fully in play.</li>
+<li><strong>Data-in / input-driven exploits</strong> — anything triggered by ingested data: a
+malicious file in a feed, a crafted payload hitting a parser (XML/PDF/SWIFT/spreadsheet parser RCE).
+The input <em>is</em> the vector and arrives through the normal data path. <strong>This is the
+strongest objection to "air-gapped therefore safe" and we manage it actively.</strong></li>
+<li><strong>Vulnerable code in a reachable, invoked component</strong> — isolation doesn't help; this is the "fix now" bucket.</li>
+<li><strong>Insider / lateral movement / supply-chain-at-source</strong> — if something malicious enters Nexus, or an authorized user misuses access, the gap is upstream of the problem.</li>
+<li><strong>Denial of service against an internal service</strong> — reachable from inside the boundary.</li>
+<li><strong>Crypto / TLS / auth weaknesses</strong> exploited by parties already inside the trust boundary.</li>
+</ul>
+
+<h2>Mapping to triage dispositions</h2>
+<table><thead><tr><th>CVE characteristic</th><th>Disposition</th><th>Why</th></tr></thead><tbody><tr><td>Needs outbound egress</td><td>Not applicable — with control</td><td>No runtime egress</td></tr><tr><td>Pulls/swaps packages</td><td>Not applicable — with control</td><td>Nexus-only + lockfile</td></tr><tr><td>Remote on unexposed service</td><td>Not applicable — with control</td><td>Network policy / VPC</td></tr><tr><td>Build-only tool</td><td>Not applicable — with control</td><td>Dropped in multi-stage build</td></tr><tr><td>Unused feature/provider</td><td>Not applicable — with control</td><td>Component absent from image</td></tr><tr><td>Input/parser-driven</td><td>Fix now or next refresh</td><td>Arrives via data path; reachable</td></tr><tr><td>Local priv-esc, reachable code</td><td>Fix now or next refresh</td><td>Isolation irrelevant</td></tr></tbody></table>
+
+<h2>How we phrase it to Cyber / ARB</h2>
+<p>We disposition by <strong>reachability and exploitability in our actual deployment, not raw CVE
+count</strong>. Egress-dependent and unused-component CVEs are neutralized by documented controls
+(air-gapped runtime, Nexus-only supply chain, network policy, least-privilege credentials,
+build/runtime separation). Anything with a reachable, invoked code path — especially input-driven
+parser bugs and local privilege escalation — is triaged on exploitability and fixed now or at the
+next refresh, with a recorded disposition per finding.</p>
+<p>Back to <a href="05-image-vulnerability-management.html">Image &amp;amp; Vulnerability Management</a> ·
+<a href="../index.html">space home</a>.</p>
+
+</body></html>

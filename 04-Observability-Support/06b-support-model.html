@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>6b. Support Model</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+ line-height:1.55;color:#172b4d;max-width:900px;margin:0 auto;padding:24px 28px;}
+h1{font-size:28px;border-bottom:3px solid #0052cc;padding-bottom:8px;color:#0747a6;}
+h2{font-size:21px;margin-top:28px;color:#0747a6;border-bottom:1px solid #dfe1e6;padding-bottom:4px;}
+h3{font-size:16px;margin-top:20px;color:#172b4d;}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px;}
+th,td{border:1px solid #dfe1e6;padding:8px 10px;text-align:left;vertical-align:top;}
+th{background:#f4f5f7;font-weight:600;}
+tr:nth-child(even) td{background:#fafbfc;}
+code,pre{font-family:SFMono-Regular,Consolas,monospace;background:#f4f5f7;border-radius:4px;}
+code{padding:2px 5px;font-size:13px;}
+pre{padding:14px;overflow:auto;border:1px solid #dfe1e6;font-size:13px;}
+a{color:#0052cc;text-decoration:none;} a:hover{text-decoration:underline;}
+.breadcrumb{font-size:13px;color:#6b778c;margin-bottom:18px;}
+.nav{background:#f4f5f7;border:1px solid #dfe1e6;border-radius:6px;padding:14px 18px;margin:18px 0;}
+.nav ul{margin:6px 0;padding-left:20px;} .nav li{margin:3px 0;}
+.callout{background:#deebff;border-left:4px solid #0052cc;padding:12px 16px;margin:16px 0;border-radius:0 4px 4px 0;}
+.tag{display:inline-block;background:#0052cc;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px;}
+</style></head><body>
+<div class="breadcrumb">CP Technology Practice › Observability &amp; Support</div>
+
+<h1>6b. Support Model — Airflow &amp; dbt Pipelines (GPM front-line + Engineering escalation)</h1>
+<p>Child of <a href="06-observability-support.html">Observability &amp;amp; Support</a>.
+How production support for the CP Airflow/dbt pipelines is organized and operated.</p>
+
+<div class="callout"><strong>Model in one line.</strong> Global Production Management (GPM)
+is the 24×7 front line that watches, triages, and runs known fixes from runbooks; CP
+Engineering is the escalation tier for anything requiring code, data, or infrastructure change.
+Automation handles the self-healing layer beneath both.</div>
+
+<h2>Tiers &amp; responsibilities</h2>
+<div style="overflow-x:auto;margin:18px 0;border:1px solid #dfe1e6;border-radius:8px;background:#fff;padding:8px"><svg viewBox="0 0 740 350" width="100%" style="min-width:720px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="GPM Support &amp; Escalation Model"><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#0052cc"/></marker></defs><text x="370.0" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#0747a6" font-family="sans-serif">GPM Support &amp; Escalation Model</text><rect x="280" y="40" width="240" height="52" rx="8" fill="#f4f5f7" stroke="#00875a" stroke-width="1.5"/><text text-anchor="middle" font-size="12.5" font-weight="600" fill="#172b4d" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="400.0" y="64.0">Tier 0 · Automation</tspan></text><text x="400.0" y="83" text-anchor="middle" font-size="10" fill="#6b778c">self-heal / auto-correct</text><rect x="280" y="120" width="240" height="52" rx="8" fill="#deebff" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="12.5" font-weight="600" fill="#172b4d" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="400.0" y="144.0">Tier 1 · GPM front-line (24×7)</tspan></text><text x="400.0" y="163" text-anchor="middle" font-size="10" fill="#6b778c">watch · triage · runbooks</text><rect x="280" y="200" width="240" height="52" rx="8" fill="#deebff" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="12.5" font-weight="600" fill="#172b4d" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="400.0" y="224.0">Tier 2 · CP Engineering</tspan></text><text x="400.0" y="243" text-anchor="middle" font-size="10" fill="#6b778c">code · data · rollback</text><rect x="140" y="280" width="240" height="52" rx="8" fill="#f4f5f7" stroke="#5243aa" stroke-width="1.5"/><text text-anchor="middle" font-size="12" font-weight="600" fill="#5243aa" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="260.0" y="304.0">Tier 3 · Platform/Infra</tspan></text><text x="260.0" y="323" text-anchor="middle" font-size="10" fill="#6b778c">OpenShift · Oracle · network</text><rect x="420" y="280" width="240" height="52" rx="8" fill="#f4f5f7" stroke="#5243aa" stroke-width="1.5"/><text text-anchor="middle" font-size="12" font-weight="600" fill="#5243aa" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="540.0" y="304.0">Hema · DQ / NYDFS</tspan></text><text x="540.0" y="323" text-anchor="middle" font-size="10" fill="#6b778c">sign-off</text><line x1="400" y1="92" x2="400" y2="120" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><text x="470" y="110" text-anchor="middle" font-size="10.5" fill="#6b778c" font-family="sans-serif">fatal alert</text><line x1="400" y1="172" x2="400" y2="200" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><text x="480" y="190" text-anchor="middle" font-size="10.5" fill="#6b778c" font-family="sans-serif">needs change</text><line x1="360" y1="252" x2="300" y2="280" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><text x="330.0" y="260.0" text-anchor="middle" font-size="10.5" fill="#6b778c" font-family="sans-serif">infra</text><line x1="440" y1="252" x2="500" y2="280" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><text x="470.0" y="260.0" text-anchor="middle" font-size="10.5" fill="#6b778c" font-family="sans-serif">DQ</text></svg></div>
+
+<table><thead><tr><th>Tier</th><th>Who</th><th>Responsibilities</th><th>Boundary (escalates when…)</th></tr></thead><tbody><tr><td>Tier 0 — Automation</td><td>Platform (no human)</td><td>Self-healing retries, auto-correctable fixes, transient-error suppression</td><td>A correction path fails → raises a fatal alert</td></tr><tr><td>Tier 1 — GPM front-line</td><td>Global Production Management (24×7)</td><td>Watch Splunk/Airflow dashboards, acknowledge alerts, triage, execute runbook fixes (clear/retry tasks, re-run from point), feed-arrival chasing</td><td>Issue needs a code, data, schema, or infra change, or no runbook resolves it</td></tr><tr><td>Tier 2 — CP Engineering</td><td>Pipeline engineers (Andrew, Jorge)</td><td>Diagnose logic/data defects, fix dbt models/DAGs, ship via CI, image rollback, performance fixes</td><td>Cluster/infra or Oracle-platform root cause</td></tr><tr><td>Tier 3 — Platform / Infra &amp; Data</td><td>OpenShift infra (Christopher Blow), DBA, Hema (DQ/NYDFS)</td><td>Cluster capacity, Oracle/network, NYDFS-relevant DQ sign-off</td><td>—</td></tr></tbody></table>
+
+<h2>What GPM front-line owns (Tier 1 detail)</h2>
+<ul>
+<li><strong>Monitoring:</strong> watch per-feed-group Splunk dashboards and the Airflow UI for run state and SLA bands.</li>
+<li><strong>Alert handling:</strong> acknowledge, classify, and action alerts; suppress noise from self-healing events.</li>
+<li><strong>Runbook execution:</strong> run the documented fixes — clear/retry a failed task, re-run a DAG from a point,
+chase a late feed, trigger an image rollback per the runbook.</li>
+<li><strong>Communication:</strong> open the incident record, notify stakeholders, hand off to Engineering with context.</li>
+</ul>
+<p>GPM is equipped for this by three things: <strong>structured logs in Splunk</strong> (triage without cluster access),
+the <strong>Airflow UI</strong> (see and act on orchestration state), and the <a href="06a-runbooks.html">runbook library</a>
+(symptom → diagnosis → fix → escalation).</p>
+
+<h2>Escalation path</h2>
+<pre>Automation (Tier 0)
+   │  correction fails / fatal alert
+   ▼
+GPM front-line (Tier 1, 24×7)
+   │  needs code / data / schema / infra change, or no runbook fix
+   ▼
+CP Engineering on-call (Tier 2)
+   │  infra / Oracle / cluster root cause   │ NYDFS-relevant DQ
+   ▼                                        ▼
+Platform &amp; Infra (Tier 3)            Hema (DQ / NYDFS sign-off)</pre>
+
+<h2>Incident lifecycle</h2>
+<ol>
+<li><strong>Detect</strong> — Splunk alert or Airflow SLA miss fires.</li>
+<li><strong>Triage (GPM)</strong> — classify severity; identify feed-group and failed task.</li>
+<li><strong>Resolve or escalate</strong> — apply runbook fix; if out of scope, escalate to Engineering with the run id, logs, and steps tried.</li>
+<li><strong>Fix (Engineering)</strong> — code/data fix shipped via CI, or rollback to last known-good artifact.</li>
+<li><strong>Verify</strong> — confirm healthy run in Airflow and clean DQ in dbt/Splunk.</li>
+<li><strong>Review</strong> — record root cause; recurring issues become a new auto-correction path or runbook (feeds the automation tier).</li>
+</ol>
+
+<h2>Severity &amp; response</h2>
+<table><thead><tr><th>Severity</th><th>Example</th><th>Front-line action</th><th>Escalate</th></tr></thead><tbody><tr><td>SEV-1</td><td>Critical feed missed SLA, downstream consumers blocked</td><td>Page Engineering immediately; start incident</td><td>Tier 2 now; Tier 3 if infra</td></tr><tr><td>SEV-2</td><td>Pipeline failure, no known fix</td><td>Runbook attempt; escalate if unresolved in target time</td><td>Tier 2</td></tr><tr><td>SEV-3</td><td>DQ test failure, contained</td><td>Quarantine; notify data owner</td><td>Hema if NYDFS-relevant</td></tr><tr><td>SEV-4</td><td>Transient, self-healed</td><td>Log only; no action</td><td>—</td></tr></tbody></table>
+
+<h2>Shared responsibility model (summary)</h2>
+<table><thead><tr><th>Concern</th><th>GPM</th><th>CP Engineering</th><th>Platform/Infra</th></tr></thead><tbody><tr><td>Monitoring &amp; alert ack</td><td>Own</td><td>Support</td><td>—</td></tr><tr><td>Runbook fixes</td><td>Own</td><td>Author</td><td>—</td></tr><tr><td>Code/data/DAG fixes</td><td>—</td><td>Own</td><td>—</td></tr><tr><td>Image build/rollback</td><td>Execute (runbook)</td><td>Own</td><td>Support</td></tr><tr><td>Cluster / Oracle / network</td><td>—</td><td>Escalate</td><td>Own</td></tr><tr><td>DQ / NYDFS sign-off</td><td>Flag</td><td>Support</td><td>Hema owns</td></tr></tbody></table>
+
+<h2>Why this model fits CP</h2>
+<p>It puts 24×7 eyes on production via GPM without expanding the small engineering team, while
+keeping change authority with Engineering. The automation tier keeps front-line load low, and every
+recurring incident is converted into either a new auto-correction or a new runbook — so the model
+gets cheaper to run over time rather than more expensive.</p>
+<p>Back to <a href="06-observability-support.html">Observability &amp;amp; Support</a> · <a href="../index.html">space home</a>.</p>
+
+</body></html>

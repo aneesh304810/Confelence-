@@ -1,0 +1,69 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Workbench Architecture</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+ line-height:1.55;color:#172b4d;max-width:900px;margin:0 auto;padding:24px 28px;}
+h1{font-size:28px;border-bottom:3px solid #0052cc;padding-bottom:8px;color:#0747a6;}
+h2{font-size:21px;margin-top:28px;color:#0747a6;border-bottom:1px solid #dfe1e6;padding-bottom:4px;}
+h3{font-size:16px;margin-top:20px;color:#172b4d;}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px;}
+th,td{border:1px solid #dfe1e6;padding:8px 10px;text-align:left;vertical-align:top;}
+th{background:#f4f5f7;font-weight:600;}
+tr:nth-child(even) td{background:#fafbfc;}
+code,pre{font-family:SFMono-Regular,Consolas,monospace;background:#f4f5f7;border-radius:4px;}
+code{padding:2px 5px;font-size:13px;}
+pre{padding:14px;overflow:auto;border:1px solid #dfe1e6;font-size:13px;}
+a{color:#0052cc;text-decoration:none;} a:hover{text-decoration:underline;}
+.breadcrumb{font-size:13px;color:#6b778c;margin-bottom:18px;}
+.nav{background:#f4f5f7;border:1px solid #dfe1e6;border-radius:6px;padding:14px 18px;margin:18px 0;}
+.nav ul{margin:6px 0;padding-left:20px;} .nav li{margin:3px 0;}
+.callout{background:#deebff;border-left:4px solid #0052cc;padding:12px 16px;margin:16px 0;border-radius:0 4px 4px 0;}
+.tag{display:inline-block;background:#0052cc;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px;}
+</style></head><body><div class="breadcrumb">CP Technology Practice › Data Engineering</div>
+
+<h1>Workbench Architecture — How the Airflow + dbt Image Is Built</h1>
+<p>Child of <a href="00-index.html">Data Engineering</a>. The CP developer workbench is a
+code-server (VS Code in browser) image on ODH that gives every developer an isolated
+Airflow + dbt environment.</p>
+
+<h2>Goals</h2>
+<ul>
+<li>Every developer gets an <strong>isolated Airflow + dbt environment</strong> — no shared metadata DB, no "who broke the scheduler today" incidents.</li>
+<li>Developers run inside the <strong>ODH Dashboard they already use</strong>, not another separate platform.</li>
+<li>BBH network constraints (blocked PyPI, no Docker Desktop, Nexus proxy) are handled <strong>at build time</strong> so developers never hit them at runtime.</li>
+<li>The <strong>same image ships to all developers</strong> — reproducibility is non-negotiable given SWP migration audit requirements.</li>
+</ul>
+
+<h2>Component diagram</h2>
+<div style="overflow-x:auto;margin:18px 0;border:1px solid #dfe1e6;border-radius:8px;background:#fff;padding:8px"><svg viewBox="0 0 860 360" width="100%" style="min-width:720px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Workbench component flow"><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#0052cc"/></marker></defs><text x="430" y="20" text-anchor="middle" font-size="14" font-weight="700" fill="#0747a6" font-family="sans-serif">Workbench Image — Component Flow</text><rect x="310" y="40" width="240" height="46" rx="7" fill="#deebff" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="12" font-weight="600" fill="#172b4d" font-family="sans-serif"><tspan x="430.0" y="61.0">ODH Dashboard</tspan></text><text x="430.0" y="78" text-anchor="middle" font-size="9.5" fill="#6b778c">workbench image picker</text><line x1="430" y1="86" x2="430" y2="120" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><text x="436.0" y="99.0" font-size="9.5" fill="#6b778c" font-family="sans-serif">creates Notebook CR</text><rect x="250" y="120" width="360" height="150" rx="7" fill="#f4f5f7" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="12" font-weight="400" fill="#172b4d" font-family="sans-serif"><tspan x="430.0" y="199.0"></tspan></text><text x="430" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="#172b4d" font-family="sans-serif">Workbench Pod — container: code-server</text><text x="270" y="160" font-size="11" fill="#172b4d" font-family="monospace">entrypoint.sh</text><text x="270" y="176" font-size="11" fill="#172b4d" font-family="monospace">├─ seed skeleton</text><text x="270" y="192" font-size="11" fill="#172b4d" font-family="monospace">├─ render profiles.yml</text><text x="270" y="208" font-size="11" fill="#172b4d" font-family="monospace">├─ airflow db migrate</text><text x="270" y="224" font-size="11" fill="#172b4d" font-family="monospace">├─ airflow standalone</text><text x="270" y="240" font-size="11" fill="#172b4d" font-family="monospace">└─ exec code-server</text><rect x="650" y="120" width="190" height="70" rx="7" fill="#eae6ff" stroke="#5243aa" stroke-width="1.5"/><text text-anchor="middle" font-size="11" font-weight="600" fill="#5243aa" font-family="sans-serif"><tspan x="745.0" y="153.0">PVC (RWO, 20Gi)</tspan></text><text x="745.0" y="182" text-anchor="middle" font-size="9.5" fill="#6b778c">/opt/app-root/src</text><line x1="610" y1="150" x2="650" y2="150" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><rect x="650" y="205" width="190" height="55" rx="7" fill="#f4f5f7" stroke="#00875a" stroke-width="1.5"/><text text-anchor="middle" font-size="11" font-weight="600" fill="#006644" font-family="sans-serif"><tspan x="745.0" y="230.5">Secret: oracle-dev</tspan></text><text x="745.0" y="252" text-anchor="middle" font-size="9.5" fill="#6b778c">HOST/USER/PASS via envFrom</text><line x1="650" y1="232" x2="610" y2="232" stroke="#00875a" stroke-width="2" marker-end="url(#ah)" /><rect x="250" y="300" width="160" height="44" rx="7" fill="#deebff" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="11" font-weight="600" fill="#172b4d" font-family="sans-serif"><tspan x="330.0" y="320.0">code-server UI</tspan></text><text x="330.0" y="336" text-anchor="middle" font-size="9.5" fill="#6b778c">:8787 primary tab</text><rect x="450" y="300" width="160" height="44" rx="7" fill="#deebff" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="11" font-weight="600" fill="#172b4d" font-family="sans-serif"><tspan x="530.0" y="320.0">Airflow UI</tspan></text><text x="530.0" y="336" text-anchor="middle" font-size="9.5" fill="#6b778c">:8080 proxy</text><line x1="330" y1="270" x2="330" y2="300" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><line x1="530" y1="270" x2="530" y2="300" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /></svg></div>
+<p><strong>Key flow:</strong> the ODH Dashboard creates a Notebook Custom Resource (CR);
+OpenShift spins up a Workbench Pod running code-server as its primary container. The
+<code>entrypoint.sh</code> bootstraps the environment — seeds the project skeleton, renders
+<code>profiles.yml</code> with injected Oracle credentials, runs <code>airflow db migrate</code>,
+launches Airflow standalone, and hands off to code-server. All persistent state lives on a
+20Gi PVC mounted at <code>/opt/app-root/src</code>.</p>
+
+<h2>Why SQLite + LocalExecutor per user</h2>
+<table><thead><tr><th>Option</th><th>Isolation</th><th>Ops burden</th><th>Fidelity to prod</th></tr></thead><tbody><tr><td>Shared Airflow, shared metadata</td><td>None</td><td>Low</td><td>Low</td></tr><tr><td>Shared Airflow, per-user namespaces</td><td>Moderate</td><td>High</td><td>High</td></tr><tr><td>Per-user Airflow standalone (this) ✅</td><td>Full</td><td>Low</td><td>Medium</td></tr></tbody></table>
+<p>The per-user approach wins for a dev environment: developers author DAGs and test dbt models;
+they don't need to simulate the prod KubernetesExecutor cluster locally. SQLite is fine because
+LocalExecutor uses in-process parallelism (no cross-worker DB coordination), a single developer
+rarely hits SQLite's write lock, and PVC snapshots give a trivial backup/restore story.</p>
+
+<h2>When to switch to Postgres</h2>
+<p>Graduate to a per-user schema on shared Postgres if: developers routinely run &gt;10 parallel
+tasks and hit SQLite lock contention; teams want to share DAG runs / XCom between workbenches; or
+compliance requires centralized audit logging of Airflow metadata.</p>
+<div class="callout"><code>entrypoint.sh</code> already reads
+<code>AIRFLOW__DATABASE__SQL_ALCHEMY_CONN</code> from the environment, so the switch is a
+Notebook-CR-level change, <strong>not an image rebuild</strong>.</div>
+
+<h2>Security model</h2>
+<table><thead><tr><th>Principle</th><th>Implementation</th></tr></thead><tbody><tr><td>No credentials in the image</td><td>Oracle credentials come from per-user Secrets, injected via <code>envFrom</code> at pod creation, rendered into <code>profiles.yml</code> by the entrypoint. The rendered file is <code>chmod 600</code>.</td></tr><tr><td>Arbitrary UID compatible</td><td>OpenShift assigns a random UID at runtime; everything the image writes lives under group 0, which is always writable.</td></tr><tr><td>No baked-in Airflow admin password</td><td>Generated randomly on first launch (unless provided via <code>AIRFLOW_ADMIN_PASSWORD</code>), written to a <code>chmod 600</code> file inside the PVC.</td></tr><tr><td>ServiceAccount scoped</td><td>Reads only its own namespace's Secrets and ConfigMaps, plus pod create/delete for the KubernetesExecutor opt-in path.</td></tr></tbody></table>
+
+<h2>Relationship to SWP migration</h2>
+<div class="callout"><strong>This is a developer environment, not a runtime target for SWP migration workloads.</strong></div>
+<table><thead><tr><th>Aspect</th><th>Dev workbench (this image)</th><th>Production SWP deployment</th></tr></thead><tbody><tr><td>Cluster</td><td>ODH Dashboard (shared dev)</td><td>10-node OpenShift production cluster</td></tr><tr><td>Resources</td><td>x-small (1–2 cores, 3–5 GB RAM)</td><td>96 vCPU / 192 GB RAM</td></tr><tr><td>Executor</td><td>LocalExecutor (SQLite)</td><td>KEDA-autoscaled KubernetesExecutor</td></tr><tr><td>Metadata DB</td><td>SQLite (per-user PVC)</td><td>Shared Postgres</td></tr><tr><td>Purpose</td><td>Build &amp; test DAGs before promoting</td><td>Run SWP migration workloads at scale</td></tr></tbody></table>
+<p>The image lets developers build and test DAGs before promoting them through the pipeline to the
+production environment. Onboarding and day-to-day usage: <a href="dev-onboarding.html">Developer Onboarding</a>.</p>
+<p><a href="00-index.html">◂ Data Engineering</a> · <a href="../index.html">CP Technology Practice home</a></p>
+</body></html>

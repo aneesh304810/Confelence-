@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>1. Architecture &amp; Governance</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+ line-height:1.55;color:#172b4d;max-width:900px;margin:0 auto;padding:24px 28px;}
+h1{font-size:28px;border-bottom:3px solid #0052cc;padding-bottom:8px;color:#0747a6;}
+h2{font-size:21px;margin-top:28px;color:#0747a6;border-bottom:1px solid #dfe1e6;padding-bottom:4px;}
+h3{font-size:16px;margin-top:20px;color:#172b4d;}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px;}
+th,td{border:1px solid #dfe1e6;padding:8px 10px;text-align:left;vertical-align:top;}
+th{background:#f4f5f7;font-weight:600;}
+tr:nth-child(even) td{background:#fafbfc;}
+code,pre{font-family:SFMono-Regular,Consolas,monospace;background:#f4f5f7;border-radius:4px;}
+code{padding:2px 5px;font-size:13px;}
+pre{padding:14px;overflow:auto;border:1px solid #dfe1e6;font-size:13px;}
+a{color:#0052cc;text-decoration:none;} a:hover{text-decoration:underline;}
+.breadcrumb{font-size:13px;color:#6b778c;margin-bottom:18px;}
+.nav{background:#f4f5f7;border:1px solid #dfe1e6;border-radius:6px;padding:14px 18px;margin:18px 0;}
+.nav ul{margin:6px 0;padding-left:20px;} .nav li{margin:3px 0;}
+.callout{background:#deebff;border-left:4px solid #0052cc;padding:12px 16px;margin:16px 0;border-radius:0 4px 4px 0;}
+.tag{display:inline-block;background:#0052cc;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px;}
+</style></head><body>
+<div class="breadcrumb">CP Technology Practice</div>
+
+<h1>1. Architecture &amp; Governance</h1>
+<h2>Target-state architecture</h2>
+<div style="overflow-x:auto;margin:18px 0;border:1px solid #dfe1e6;border-radius:8px;background:#fff;padding:8px"><svg viewBox="0 0 890 280" width="100%" style="min-width:720px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CP End-to-End Data Flow"><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#0052cc"/></marker></defs><text x="445.0" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#0747a6" font-family="sans-serif">CP End-to-End Data Flow</text><rect x="20" y="70" width="120" height="60" rx="8" fill="#deebff" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="13" font-weight="600" fill="#172b4d" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="80.0" y="90.0">SEI SWP</tspan><tspan x="80.0" y="106.0">feeds</tspan></text><text x="80.0" y="121" text-anchor="middle" font-size="10" fill="#6b778c">source of record</text><rect x="180" y="70" width="130" height="60" rx="8" fill="#f4f5f7" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="13" font-weight="400" fill="#172b4d" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="245.0" y="98.0">SEIFolderSensor</tspan></text><text x="245.0" y="121" text-anchor="middle" font-size="10" fill="#6b778c">arrival detection</text><rect x="350" y="55" width="150" height="90" rx="8" fill="#deebff" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="13" font-weight="600" fill="#172b4d" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="425.0" y="90.0">Airflow 3.x</tspan><tspan x="425.0" y="106.0">DAGs</tspan></text><text x="425.0" y="136" text-anchor="middle" font-size="10" fill="#6b778c">orchestration / OpenShift</text><rect x="540" y="40" width="180" height="120" rx="8" fill="#f4f5f7" stroke="#0052cc" stroke-width="1.5"/><text text-anchor="middle" font-size="13" font-weight="600" fill="#172b4d" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="630.0" y="90.0">dbt medallion</tspan><tspan x="630.0" y="106.0">Bronze · Silver · Gold</tspan></text><text x="630.0" y="151" text-anchor="middle" font-size="10" fill="#6b778c">dbt-oracle on Oracle</text><rect x="760" y="40" width="110" height="50" rx="8" fill="#deebff" stroke="#00875a" stroke-width="1.5"/><text text-anchor="middle" font-size="13" font-weight="600" fill="#172b4d" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="815.0" y="69.0">PBDW</tspan></text><rect x="760" y="110" width="110" height="50" rx="8" fill="#deebff" stroke="#00875a" stroke-width="1.5"/><text text-anchor="middle" font-size="13" font-weight="600" fill="#172b4d" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="815.0" y="139.0">IMDW</tspan></text><line x1="140" y1="100" x2="180" y2="100" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><line x1="310" y1="100" x2="350" y2="100" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><line x1="500" y1="100" x2="540" y2="100" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><line x1="720" y1="75" x2="760" y2="68" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><text x="740.0" y="65.5" text-anchor="middle" font-size="10.5" fill="#6b778c" font-family="sans-serif">publish</text><line x1="720" y1="125" x2="760" y2="132" stroke="#0052cc" stroke-width="2" marker-end="url(#ah)" /><rect x="180" y="210" width="160" height="46" rx="8" fill="#f4f5f7" stroke="#5243aa" stroke-width="1.5"/><text text-anchor="middle" font-size="12" font-weight="400" fill="#5243aa" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="260.0" y="237.0">Nexus (air-gapped)</tspan></text><rect x="380" y="210" width="160" height="46" rx="8" fill="#f4f5f7" stroke="#008da6" stroke-width="1.5"/><text text-anchor="middle" font-size="12" font-weight="400" fill="#008da6" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="460.0" y="237.0">Splunk</tspan></text><line x1="420" y1="160" x2="420" y2="210" stroke="#008da6" stroke-width="2" marker-end="url(#ah)" stroke-dasharray="5,4"/><text x="470" y="190" text-anchor="middle" font-size="10.5" fill="#6b778c" font-family="sans-serif">logs/metrics</text><line x1="260" y1="160" x2="260" y2="210" stroke="#5243aa" stroke-width="2" marker-end="url(#ah)" stroke-dasharray="5,4"/><text x="210" y="190" text-anchor="middle" font-size="10.5" fill="#6b778c" font-family="sans-serif">packages</text><rect x="560" y="210" width="300" height="46" rx="8" fill="#deebff" stroke="#0747a6" stroke-width="1.5"/><text text-anchor="middle" font-size="12" font-weight="600" fill="#0747a6" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><tspan x="710.0" y="237.0">~2,500 point-to-point jobs → &lt;100 pipelines</tspan></text></svg></div>
+
+<p>The CP data platform is an end-to-end flow from SEI SWP into a governed medallion
+warehouse with dual publication:</p>
+<p><strong>SEI SWP → Airflow DAGs → dbt medallion (Bronze / Silver / Gold) → dual-publish (PBDW + IMDW)</strong></p>
+<ul>
+<li><strong>Orchestration:</strong> Apache Airflow 3.x on OpenShift / Open Data Hub (ODH).</li>
+<li><strong>Transformation:</strong> dbt (Core) on Oracle via dbt-oracle; Oracle-compatible SQL throughout.</li>
+<li><strong>Compute substrate:</strong> Oracle Database (proven via the ABOR benchmark / stress-test work).</li>
+<li><strong>Ingestion:</strong> custom <code>SEIFolderSensor</code> and feed-aware sensors.</li>
+<li><strong>Supply chain:</strong> Nexus air-gapped package registry.</li>
+<li><strong>Observability:</strong> Splunk.</li>
+<li><strong>Analytics target-state anchor:</strong> Databricks.</li>
+</ul>
+<h2>The live platform decision</h2>
+<p>Build in-house (Airflow/dbt/Oracle on OpenShift) vs. SEI Data Cloud (SDC / Snowflake on
+Azure) for the CP Integration Hub. Key constraints: <strong>2 FTE operational support
+capacity</strong> is the binding risk; <strong>Databricks analytics target-state</strong>
+is the strategic anchor.</p>
+<h2>Decision rights (RACI)</h2>
+<table><thead><tr><th>Decision</th><th>Responsible</th><th>Accountable</th><th>Consulted</th><th>Informed</th></tr></thead><tbody><tr><td>Reference architecture</td><td>Lead Architect</td><td>CTO</td><td>ARB</td><td>Eng team</td></tr><tr><td>Technology selection (build vs. buy)</td><td>Lead Architect</td><td>CTO / David</td><td>ARB, Risk</td><td>Sponsors</td></tr><tr><td>Production deployment approval</td><td>DevOps lead</td><td>CTO</td><td>QC owner</td><td>Eng team</td></tr><tr><td>Security exception</td><td>Security liaison</td><td>CTO</td><td>Risk (Hema)</td><td>ARB</td></tr><tr><td>AI use-case tiering &amp; autonomy</td><td>LOB Architect</td><td>Risk / MRM</td><td>AI Labs</td><td>ARB</td></tr><tr><td>Data quality / NYDFS controls</td><td>Hema</td><td>CTO</td><td>ARB</td><td>Eng team</td></tr></tbody></table>
+<h2>Architecture Review Board (ARB)</h2>
+<p>Primary governance forum. <strong>Requires ARB sign-off:</strong> new platform components,
+build-vs-buy decisions, security exceptions, any Tier-1/2 AI use case to production, and
+material standards changes. <strong>Final authority:</strong> David / CTO.</p>
+<h2>Architecture Decision Records (ADRs)</h2>
+<ul>
+<li>ADR-001: dbt Core (not Fusion) — Fusion lacks Oracle ADBC support.</li>
+<li>ADR-002: Oracle as compute substrate for medallion (ABOR benchmark evidence).</li>
+<li>ADR-003: In-house Airflow/dbt vs. SDC for the Integration Hub.</li>
+<li>ADR-004: Databricks as analytics target-state.</li>
+<li>ADR-005: Air-gapped Nexus as the sole package source.</li>
+</ul>
+<p>Back to <a href="../index.html">space home</a>.</p>
+
+</body></html>
